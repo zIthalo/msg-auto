@@ -5,12 +5,14 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from ..palette import FONTE_PEQUENA, FONTE_SIDEBAR, FONTE_TITULO
+from ..version import __version__
 from .app_icon import aplicar_icone
 from .confirm_dialog import ConfirmDialog
 from .edit_window import EditWindow
 from .list_window import ListWindow
 from .register_window import RegisterWindow
 from .signature_window import SignatureWindow
+from .update_window import UpdateWindow
 from .window_placement import MainWindowPositionKeeper
 
 NOME_APP = "MSG Auto"
@@ -35,6 +37,7 @@ class MainWindow(tk.Tk):
         self._ids = {}          # id da linha da lista -> comando
         self._acoes = {}        # tecla do menu -> ação
         self._com_foco = False
+        self._janela_update = None
 
         aplicar_icone(self)
         self.title(NOME_APP)
@@ -52,6 +55,7 @@ class MainWindow(tk.Tk):
         self.atualizar_lista()
         self._atualizar_estado()
         self._vigiar_foco()
+        self._vigiar_atualizacao()
         self.after(100, self.focar_lista)
         self.protocol("WM_DELETE_WINDOW", self.sair)
 
@@ -80,9 +84,14 @@ class MainWindow(tk.Tk):
             self.nav[chave] = botao
             self._acoes[str(numero)] = acao
 
+        t.label(barra, "sidebar_mutado", text=f"Versão {__version__}", anchor="w", font=FONTE_PEQUENA).pack(
+            side="bottom", anchor="w", padx=18, pady=(0, 14))
         self.rodape = t.label(barra, "sidebar_mutado", text="", justify="left", anchor="w",
                               wraplength=176, font=FONTE_PEQUENA)
-        self.rodape.pack(side="bottom", anchor="w", padx=18, pady=16)
+        self.rodape.pack(side="bottom", anchor="w", padx=18, pady=(16, 10))
+        # Aparece (acima do rodapé) só quando há uma versão nova no GitHub.
+        self.update_btn = t.botao(barra, "nav_ativo", text="", anchor="w", justify="left",
+                                  command=self.abrir_atualizacao, padx=18, pady=8)
 
     def _construir_painel(self) -> None:
         t = self.tema
@@ -290,6 +299,31 @@ class MainWindow(tk.Tk):
         )
         if reagendar:
             self.after(300, self._atualizar_estado)
+
+    # -------------------- atualizações --------------------
+    def abrir_atualizacao(self) -> None:
+        info = self.app.updater.atualizacao_disponivel
+        if info is None:
+            return
+        if self._janela_update is not None and self._janela_update.winfo_exists():
+            self._janela_update.lift()
+            return
+        self._janela_update = UpdateWindow(self, self.tema, info, __version__)
+
+    def _vigiar_atualizacao(self) -> None:
+        """Quando a consulta ao GitHub (em outra thread) termina e há versão
+        nova, mostra o botão no menu lateral e abre o aviso uma vez."""
+        resultado = self.app.updater.consumir_resultado()
+        if resultado is not None:
+            info = self.app.updater.atualizacao_disponivel
+            if info is not None:
+                self.update_btn.configure(text=f"Nova versão disponível\n{info.tag}")
+                self.update_btn.pack(side="bottom", fill="x")
+                self.abrir_atualizacao()
+            else:
+                self.update_btn.pack_forget()
+        if resultado is None:  # a consulta ainda não terminou: confere de novo em 1 s
+            self.after(1000, self._vigiar_atualizacao)
 
     def _vigiar_foco(self) -> None:
         """Enquanto QUALQUER janela do MSG Auto está em foco, os comandos

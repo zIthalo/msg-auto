@@ -18,6 +18,8 @@ from .data_cleaner import NumericDataCleaner
 from .clipboard_cleaner import ClipboardCleaner
 from .toggle_listener import ToggleKeyListener
 from .feedback import avisar_estado
+from .updater import UpdateChecker, UpdateService
+from .version import __version__, REPOSITORIO_GITHUB
 
 
 def _configurar_log() -> logging.Logger:
@@ -52,6 +54,7 @@ class Application:
         # mensagens, então os dois usam o mesmo lock.
         self.cleaner = ClipboardCleaner(NumericDataCleaner(), self.sender.lock)
         self.toggle_listener = ToggleKeyListener(self.alternar_limpeza)
+        self.updater = UpdateService(UpdateChecker(REPOSITORIO_GITHUB, __version__))
         self.tema = None  # criado em start(), junto com a interface
 
         self._worker_thread = threading.Thread(target=self._worker, daemon=True)
@@ -92,6 +95,7 @@ class Application:
         self.toggle_listener.start()
 
         self.tema = ThemeManager(self.settings)
+        self.updater.verificar()  # em segundo plano; a janela lê o resultado
         window = MainWindow(self)
         window.mainloop()
 

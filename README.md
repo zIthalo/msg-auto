@@ -27,6 +27,11 @@ precisar copiar e colar manualmente.
 
 ## Novidades desta versão
 
+- **Verificação de atualizações pelo GitHub Releases**: ao abrir, o programa
+  consulta (em segundo plano) a última release do repositório; se houver versão
+  nova, aparece um aviso com as novidades e um botão no menu lateral. Veja a
+  seção 3.2. O rodapé do menu lateral mostra a versão em uso.
+
 - **Novo visual e novo nome: MSG Auto.** Menu lateral à esquerda e lista de
   mensagens com busca. Dois temas, **claro** e **escuro**, que podem ser
   trocados a qualquer momento no item **4 - Tema** do menu (a escolha fica
@@ -123,6 +128,47 @@ Observações:
   o ícone em cache: renomeie o `.exe` ou reinicie o Explorador de Arquivos.
 - As pastas `build\` e `dist\` e o arquivo `MSGAuto.spec` são
   gerados pelo PyInstaller e podem ser apagados depois de copiar o `.exe`.
+
+### 3.2 Atualizações e publicação de versões (GitHub Releases)
+
+**Configuração (uma vez):** em `msg_auto/version.py`, informe o repositório
+**público** do GitHub:
+
+```python
+__version__ = "1.0.0"
+REPOSITORIO_GITHUB = "seu-usuario/seu-repositorio"
+```
+
+Enquanto `REPOSITORIO_GITHUB` estiver vazio, a verificação fica desativada.
+
+**Como funciona:** ao iniciar, o programa consulta a API pública do GitHub
+(`releases/latest`, sem login) em segundo plano e compara a tag da release com
+`__version__` (comparação numérica: `v1.10.0` é maior que `v1.9.0`). Se houver
+versão nova, abre uma janela com as novidades e o botão **Baixar atualização**
+(abre o `.exe` da release no navegador) e mostra um botão "Nova versão
+disponível" no menu lateral. A atualização **não é instalada sozinha**: feche o
+MSG Auto e substitua o arquivo; suas mensagens e configurações ficam em
+`%APPDATA%` e são mantidas. Sem internet, sem releases publicadas, limite da
+API do GitHub ou repositório privado: nada aparece e o programa funciona
+normalmente (o motivo fica no `sac11.log`).
+
+**Para publicar uma nova versão:**
+
+1. Aumente `__version__` em `msg_auto/version.py` (ex.: `"1.1.0"`).
+2. Gere o executável (seção 3.1).
+3. No GitHub: **Releases > Draft a new release**, crie a tag **`v1.1.0`** (maior
+   que a versão atual), anexe `MSGAuto.exe` (ou um `.zip`), escreva as notas
+   (aparecem no aviso) e clique em **Publish release** (não marque
+   "pre-release"; rascunhos e pré-releases são ignorados). Pelo terminal, com a
+   GitHub CLI:
+
+```bat
+gh release create v1.1.0 dist\MSGAuto.exe --title "MSG Auto 1.1.0" --notes "- Novidades desta versão"
+```
+
+Observações: a tag precisa começar com número (`v1.1.0` ou `1.1.0`); se houver
+mais de um arquivo, o `.exe` é preferido ao `.zip`; a API sem login permite
+60 consultas por hora por rede.
 
 ## 4. Como usar no dia a dia
 
@@ -374,6 +420,8 @@ msg_auto/
 ├── settings.py                # configurações do usuário (assinatura e tema)
 ├── fileio.py                  # gravação atômica de JSON
 ├── preview.py                 # prévia de uma linha das mensagens
+├── version.py                 # versão do programa e repositório do GitHub
+├── updater.py                 # verificação de atualizações (GitHub Releases, em thread)
 ├── palette.py                 # paletas clara/escura e cores por tipo de widget
 ├── data_cleaner.py            # reconhece/limpa CNPJ, CPF, CEP, telefone, chaves, nº de nota
 ├── clipboard_cleaner.py       # monitor da área de transferência (limpeza de números)
@@ -393,6 +441,7 @@ msg_auto/
     ├── edit_window.py         # tela de edição de uma mensagem
     ├── list_window.py         # "Listar todas": blocos, duplo clique edita
     ├── signature_window.py    # tela "Assinatura"
+    ├── update_window.py       # aviso de nova versão (novidades + download)
     ├── confirm_dialog.py      # confirmação Sim/Não (teclado: 1, 2, ↑↓, Enter, ESC)
     ├── keyboard_menu.py       # opções numeradas navegáveis por teclado (usado na confirmação)
     ├── focus_navigation.py    # ↑/↓ entre campos; Ctrl+↑/↓ saem da caixa de mensagem
